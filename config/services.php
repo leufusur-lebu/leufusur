@@ -35,4 +35,10 @@ return [
         ],
     ],
 
+    'mercadopublico' => [
+        'ticket' => env('MERCADOPUBLICO_TICKET'),
+        'base_url' => env('MERCADOPUBLICO_BASE_URL', 'https://api2.mercadopublico.cl'),
+        'timeout' => (int) env('MERCADOPUBLICO_TIMEOUT', 30),
+    ],
+
 ];

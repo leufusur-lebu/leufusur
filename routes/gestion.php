@@ -48,5 +48,7 @@ Route::prefix('gestion')->group(function () {
 
         Volt::route('informes', 'gestion.informes.index')->name('informes.index');
         Route::get('informes/{reporte}/{formato}', InformeController::class)->name('informes.export');
+
+        Volt::route('compra-agil', 'gestion.compra-agil.index')->name('compra-agil.index');
     });
 });
