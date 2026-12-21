@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\CompraAgilSeguimiento;
 use App\Models\User;
 use Illuminate\Support\Facades\Http;
 use Livewire\Volt\Volt;
@@ -24,6 +25,7 @@ function fakeListado(): array
                     'fechas' => ['fecha_publicacion' => '2026-12-20 10:00', 'fecha_cierre' => '2026-12-24 16:00'],
                     'montos' => ['moneda' => 'CLP', 'monto_disponible_clp' => 2500000],
                     'institucion' => ['organismo_comprador' => 'Municipalidad de Lebu', 'nombre_region' => 'Región del Biobío ', 'region' => 8],
+                    'resumen' => ['total_ofertas_recibidas' => 42],
                     'links' => ['detalle' => '/v2/compra-agil/1234-56-COT26'],
                 ],
             ],
@@ -50,6 +52,7 @@ function fakeDetalle(): array
             'productos_solicitados' => [
                 ['codigo_producto' => 81111800, 'nombre' => 'Servicios de soporte técnico', 'descripcion' => 'Mesa de ayuda', 'cantidad' => 1, 'unidad_medida' => 'EA'],
             ],
+            'resumen' => ['total_ofertas_recibidas' => 42, 'total_demandas' => 0],
             'documentos' => [['id' => 1, 'nombre' => 'bases-soporte.pdf']],
         ],
     ];
@@ -86,6 +89,9 @@ test('buscar lists compras agiles from the API', function () {
         ->assertSee('Servicio de soporte TI')
         ->assertSee('Municipalidad de Lebu')
         ->assertSee('$2.500.000')
+        ->assertSee('Cotizaciones')
+        ->assertSee('42')
+        ->assertSee('Copiar ID')
         ->assertSee('1 resultados');
 
     Http::assertSent(fn ($request) => $request->hasHeader('ticket', 'TEST-TICKET')
@@ -143,7 +149,28 @@ test('verDetalle loads the detail of a compra agil', function () {
         ->assertSet('detalleError', '')
         ->assertSee('Servicios de soporte técnico')
         ->assertSee('Mesa de ayuda')
+        ->assertSee('Cotizaciones recibidas')
+        ->assertSee('42')
         ->assertSee('bases-soporte.pdf');
+});
+
+test('searching a compra agil code opens the detail directly', function () {
+    Http::fake([
+        '*/v2/compra-agil/*' => Http::response(fakeDetalle(), 200),
+        '*/v2/compra-agil*' => Http::response(fakeListado(), 200),
+    ]);
+
+    $this->actingAs(User::factory()->create());
+
+    Volt::test('gestion.compra-agil.index')
+        ->set('q', '1234-56-cot26')
+        ->call('buscar')
+        ->assertSet('detalleCodigo', '1234-56-COT26')
+        ->assertSet('detalleError', '')
+        ->assertSee('Servicios de soporte técnico')
+        ->assertSee('Cotizaciones recibidas');
+
+    Http::assertSent(fn ($request) => str_contains($request->url(), '/v2/compra-agil/1234-56-COT26'));
 });
 
 test('a missing ticket shows a configuration message and calls no API', function () {
@@ -157,4 +184,80 @@ test('a missing ticket shows a configuration message and calls no API', function
         ->assertSee('Falta configurar el ticket');
 
     Http::assertNothingSent();
+});
+
+test('guardar saves a process for follow-up', function () {
+    Http::fake([
+        '*/v2/compra-agil/*' => Http::response(fakeDetalle(), 200),
+        '*/v2/compra-agil*' => Http::response(fakeListado(), 200),
+    ]);
+
+    $user = User::factory()->create();
+    $this->actingAs($user);
+
+    Volt::test('gestion.compra-agil.index')
+        ->set('q', 'soporte')
+        ->call('buscar')
+        ->call('guardar', '1234-56-COT26');
+
+    $this->assertDatabaseHas('compra_agil_seguimientos', [
+        'user_id' => $user->id,
+        'codigo' => '1234-56-COT26',
+        'nombre' => 'Servicio de soporte TI',
+        'organismo' => 'Municipalidad de Lebu',
+        'monto_disponible' => 2500000,
+        'estado' => 'publicada',
+    ]);
+});
+
+test('quitarGuardado removes a saved process', function () {
+    $user = User::factory()->create();
+    CompraAgilSeguimiento::factory()->for($user)->create(['codigo' => '9999-9-COT26']);
+    $this->actingAs($user);
+
+    Volt::test('gestion.compra-agil.index')
+        ->call('quitarGuardado', '9999-9-COT26');
+
+    $this->assertDatabaseMissing('compra_agil_seguimientos', [
+        'user_id' => $user->id,
+        'codigo' => '9999-9-COT26',
+    ]);
+});
+
+test('saved processes appear in the guardados view', function () {
+    $user = User::factory()->create();
+    CompraAgilSeguimiento::factory()->for($user)->create(['nombre' => 'Proceso guardado de prueba']);
+    $this->actingAs($user);
+
+    Volt::test('gestion.compra-agil.index')
+        ->set('vista', 'guardados')
+        ->assertSee('Proceso guardado de prueba')
+        ->assertSee('Guardados (1)');
+});
+
+test('a note can be saved on a followed process', function () {
+    $user = User::factory()->create();
+    $registro = CompraAgilSeguimiento::factory()->for($user)->create();
+    $this->actingAs($user);
+
+    Volt::test('gestion.compra-agil.index')
+        ->set('vista', 'guardados')
+        ->call('editarNota', $registro->id)
+        ->set('notaEnEdicion', 'Llamar al encargado el lunes')
+        ->call('guardarNota');
+
+    expect($registro->refresh()->notas)->toBe('Llamar al encargado el lunes');
+});
+
+test('a user cannot remove another users saved process', function () {
+    $owner = User::factory()->create();
+    $otro = User::factory()->create();
+    $registro = CompraAgilSeguimiento::factory()->for($owner)->create(['codigo' => '5555-5-COT26']);
+
+    $this->actingAs($otro);
+
+    Volt::test('gestion.compra-agil.index')
+        ->call('quitarGuardado', '5555-5-COT26');
+
+    $this->assertDatabaseHas('compra_agil_seguimientos', ['id' => $registro->id]);
 });
