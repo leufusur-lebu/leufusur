@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\CompraAgilSeguimiento;
+use App\Models\OfertaIa;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
@@ -23,6 +24,7 @@ state([
     'detalleError' => '',
     'editandoNotaId' => null,
     'notaEnEdicion' => '',
+    'filtroOfertasIa' => 'pendientes',
 ]);
 
 $regiones = computed(fn () => [
@@ -58,6 +60,32 @@ $guardados = computed(fn () => CompraAgilSeguimiento::query()
     ->get());
 
 $codigosGuardados = computed(fn () => $this->guardados->pluck('codigo')->all());
+
+/**
+ * Ofertas que el asistente de IA marcó como interesantes. "Pendientes" son las
+ * nuevas o revisadas que aún no cierran, ordenadas por cierre más próximo.
+ */
+$ofertasIa = computed(function () {
+    $ahora = now(OfertaIa::ZONA_HORARIA)->format('Y-m-d H:i');
+
+    return OfertaIa::query()
+        ->when($this->filtroOfertasIa === 'pendientes', fn ($q) => $q
+            ->whereIn('estado', ['nueva', 'revisada'])
+            ->where(fn ($q) => $q->whereNull('fecha_cierre')->orWhere('fecha_cierre', '>=', $ahora)))
+        ->when(in_array($this->filtroOfertasIa, ['postulada', 'descartada'], true), fn ($q) => $q
+            ->where('estado', $this->filtroOfertasIa))
+        ->when($this->filtroOfertasIa === 'todas', fn ($q) => $q->latest('informada_el'))
+        ->when($this->filtroOfertasIa !== 'todas', fn ($q) => $q
+            ->orderByRaw('fecha_cierre is null')
+            ->orderBy('fecha_cierre'))
+        ->limit(200)
+        ->get();
+});
+
+$ofertasIaNuevas = computed(fn () => OfertaIa::query()
+    ->where('estado', 'nueva')
+    ->where(fn ($q) => $q->whereNull('fecha_cierre')->orWhere('fecha_cierre', '>=', now(OfertaIa::ZONA_HORARIA)->format('Y-m-d H:i')))
+    ->count());
 
 /**
  * Consulta el listado de compras ágiles a la API de Mercado Público
@@ -277,6 +305,41 @@ $cancelarNota = function () {
     $this->notaEnEdicion = '';
 };
 
+$cambiarEstadoOfertaIa = function (int $id, string $estado) {
+    if (! in_array($estado, OfertaIa::ESTADOS, true)) {
+        return;
+    }
+
+    OfertaIa::query()->whereKey($id)->update(['estado' => $estado]);
+};
+
+/**
+ * Pasa una compra ágil sugerida por la IA a "Guardados" para seguirla con notas.
+ */
+$guardarOfertaIa = function (int $id) {
+    $oferta = OfertaIa::query()->find($id);
+
+    if (! $oferta || $oferta->tipo !== 'compra_agil') {
+        return;
+    }
+
+    CompraAgilSeguimiento::updateOrCreate(
+        ['user_id' => auth()->id(), 'codigo' => $oferta->codigo],
+        [
+            'nombre' => $oferta->nombre,
+            'organismo' => $oferta->organismo,
+            'nombre_region' => 'Región del Biobío',
+            'monto_disponible' => $oferta->monto,
+            'estado' => 'publicada',
+            'fecha_cierre' => $oferta->fecha_cierre,
+        ],
+    );
+
+    if ($oferta->estado === 'nueva') {
+        $oferta->update(['estado' => 'revisada']);
+    }
+};
+
 ?>
 
 @php
@@ -330,6 +393,17 @@ $cancelarNota = function () {
                                 'border-transparent text-gray-500 hover:text-gray-700' => $vista !== 'guardados',
                             ])>
                             Guardados ({{ count($this->guardados) }})
+                        </button>
+                        <button type="button" wire:click="$set('vista', 'ofertas-ia')"
+                            @class([
+                                'border-b-2 px-3 py-2 text-sm font-medium',
+                                'border-teal-600 text-teal-700' => $vista === 'ofertas-ia',
+                                'border-transparent text-gray-500 hover:text-gray-700' => $vista !== 'ofertas-ia',
+                            ])>
+                            Ofertas IA
+                            @if ($this->ofertasIaNuevas > 0)
+                                <span class="ml-1 inline-flex items-center rounded-full bg-teal-600 px-2 py-0.5 text-xs font-semibold text-white">{{ $this->ofertasIaNuevas }}</span>
+                            @endif
                         </button>
                     </div>
 
@@ -561,6 +635,155 @@ $cancelarNota = function () {
                                 <div class="rounded-md border border-dashed border-gray-300 px-4 py-10 text-center text-sm text-gray-500">
                                     Aún no has guardado procesos. En la pestaña <span class="font-medium text-gray-700">Buscar</span>,
                                     usa <span class="font-medium text-gray-700">☆ Guardar</span> para seguirlos desde aquí.
+                                </div>
+                            @endforelse
+                        </div>
+                    @endif
+
+                    {{-- =========================== VISTA OFERTAS IA ========================== --}}
+                    @if ($vista === 'ofertas-ia')
+                        @php
+                            $filtrosOfertasIa = [
+                                'pendientes' => 'Pendientes',
+                                'postulada' => 'Postuladas',
+                                'descartada' => 'Descartadas',
+                                'todas' => 'Todas',
+                            ];
+                            $glosaZona = fn (?string $zona) => match ($zona) {
+                                'provincia_arauco' => 'Provincia de Arauco',
+                                'biobio' => 'Biobío',
+                                default => null,
+                            };
+                            $badgeEstadoIa = fn (string $estado) => match ($estado) {
+                                'nueva' => 'bg-teal-50 text-teal-700',
+                                'revisada' => 'bg-slate-100 text-slate-700',
+                                'postulada' => 'bg-blue-50 text-blue-700',
+                                'descartada' => 'bg-red-50 text-red-700',
+                                default => 'bg-slate-100 text-slate-700',
+                            };
+                        @endphp
+
+                        <div class="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                            <p class="text-sm text-gray-500">
+                                Compras ágiles y licitaciones que el asistente de IA consideró interesantes para Leufusur
+                                en su revisión diaria. Verifica siempre las bases antes de cotizar.
+                            </p>
+                            <div class="flex shrink-0 gap-1 rounded-md bg-gray-100 p-1 text-xs font-medium">
+                                @foreach ($filtrosOfertasIa as $valor => $glosa)
+                                    <button type="button" wire:click="$set('filtroOfertasIa', '{{ $valor }}')"
+                                        @class([
+                                            'rounded px-3 py-1.5',
+                                            'bg-white text-teal-700 shadow-sm' => $filtroOfertasIa === $valor,
+                                            'text-gray-600 hover:text-gray-800' => $filtroOfertasIa !== $valor,
+                                        ])>
+                                        {{ $glosa }}
+                                    </button>
+                                @endforeach
+                            </div>
+                        </div>
+
+                        <div class="mt-4 space-y-3">
+                            @forelse ($this->ofertasIa as $oferta)
+                                @php $urgencia = $oferta->urgencia(); @endphp
+                                <div wire:key="oferta-ia-{{ $oferta->id }}" @class([
+                                    'rounded-lg border p-4',
+                                    'border-red-200 bg-red-50/40' => $urgencia === 'hoy',
+                                    'border-amber-200 bg-amber-50/40' => $urgencia === 'manana',
+                                    'border-gray-200' => ! in_array($urgencia, ['hoy', 'manana'], true),
+                                ])>
+                                    <div class="flex flex-wrap items-start justify-between gap-3">
+                                        <div class="min-w-0">
+                                            <div class="flex flex-wrap items-center gap-2">
+                                                <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium {{ $badgeEstadoIa($oferta->estado) }}">
+                                                    {{ ucfirst($oferta->estado) }}
+                                                </span>
+                                                <span class="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-700">
+                                                    {{ $oferta->tipo === 'compra_agil' ? 'Compra ágil' : 'Licitación' }}
+                                                </span>
+                                                @if ($oferta->prioridad === 'alta')
+                                                    <span class="inline-flex items-center rounded-full bg-orange-50 px-2.5 py-0.5 text-xs font-medium text-orange-700">Prioridad alta</span>
+                                                @endif
+                                                @if ($urgencia === 'hoy')
+                                                    <span class="text-xs font-semibold text-red-700">🔥 Cierra hoy</span>
+                                                @elseif ($urgencia === 'manana')
+                                                    <span class="text-xs font-semibold text-amber-700">⚠️ Cierra mañana</span>
+                                                @elseif ($urgencia === 'pronto')
+                                                    <span class="text-xs font-semibold text-amber-700">⚠️ Cierra en ≤ 3 días</span>
+                                                @elseif ($urgencia === 'cerrada')
+                                                    <span class="text-xs font-medium text-gray-500">Cerrada</span>
+                                                @endif
+                                            </div>
+                                            <p class="mt-1 text-sm font-medium text-gray-900">{{ $oferta->nombre }}</p>
+                                            <p class="mt-0.5 text-xs text-gray-500">
+                                                {{ $oferta->organismo ?? '—' }}
+                                                @if ($glosaZona($oferta->zona))
+                                                    · {{ $glosaZona($oferta->zona) }}
+                                                @endif
+                                            </p>
+                                            <span class="mt-0.5 inline-flex items-center gap-1 text-xs text-gray-400">
+                                                {{ $oferta->codigo }}
+                                                <x-copiar-id :texto="$oferta->codigo" />
+                                            </span>
+                                        </div>
+                                        <div class="text-right text-sm">
+                                            <div class="font-medium text-gray-900">{{ $oferta->monto ? $clp($oferta->monto) : 'Monto no informado' }}</div>
+                                            <div class="text-xs text-gray-500">Cierre: {{ $oferta->fecha_cierre ?? '—' }}</div>
+                                        </div>
+                                    </div>
+
+                                    @if ($oferta->motivo)
+                                        <p class="mt-3 rounded-md bg-gray-50 p-3 text-sm text-gray-700">
+                                            <span class="font-medium text-gray-900">Por qué:</span> {{ $oferta->motivo }}
+                                        </p>
+                                    @endif
+
+                                    <div class="mt-3 flex flex-wrap items-center gap-4 border-t border-gray-100 pt-3 text-sm">
+                                        <a href="{{ $oferta->urlMercadoPublico() }}" target="_blank" rel="noopener noreferrer"
+                                            class="font-medium text-teal-600 hover:text-teal-500">
+                                            Ver en Mercado Público ↗
+                                        </a>
+                                        @if ($oferta->tipo === 'compra_agil')
+                                            <button type="button" wire:click="verDetalle('{{ $oferta->codigo }}')"
+                                                wire:loading.attr="disabled" wire:target="verDetalle"
+                                                class="font-medium text-teal-600 hover:text-teal-500">
+                                                Ver detalle
+                                            </button>
+                                            @if (in_array($oferta->codigo, $this->codigosGuardados, true))
+                                                <span class="font-medium text-amber-600">★ Guardada</span>
+                                            @else
+                                                <button type="button" wire:click="guardarOfertaIa({{ $oferta->id }})"
+                                                    class="font-medium text-gray-500 hover:text-gray-700">
+                                                    ☆ Guardar
+                                                </button>
+                                            @endif
+                                        @endif
+
+                                        <div class="ml-auto flex flex-wrap gap-3">
+                                            @if ($oferta->estado === 'nueva')
+                                                <button type="button" wire:click="cambiarEstadoOfertaIa({{ $oferta->id }}, 'revisada')"
+                                                    class="font-medium text-gray-600 hover:text-gray-800">Marcar revisada</button>
+                                            @endif
+                                            @if ($oferta->estado !== 'postulada')
+                                                <button type="button" wire:click="cambiarEstadoOfertaIa({{ $oferta->id }}, 'postulada')"
+                                                    class="font-medium text-blue-600 hover:text-blue-500">Postulé</button>
+                                            @endif
+                                            @if ($oferta->estado !== 'descartada')
+                                                <button type="button" wire:click="cambiarEstadoOfertaIa({{ $oferta->id }}, 'descartada')"
+                                                    class="font-medium text-red-600 hover:text-red-500">Descartar</button>
+                                            @else
+                                                <button type="button" wire:click="cambiarEstadoOfertaIa({{ $oferta->id }}, 'nueva')"
+                                                    class="font-medium text-gray-600 hover:text-gray-800">Restaurar</button>
+                                            @endif
+                                        </div>
+                                    </div>
+                                </div>
+                            @empty
+                                <div class="rounded-md border border-dashed border-gray-300 px-4 py-10 text-center text-sm text-gray-500">
+                                    @if ($filtroOfertasIa === 'pendientes')
+                                        No hay ofertas pendientes. El asistente agrega aquí las oportunidades interesantes en su revisión de cada mañana.
+                                    @else
+                                        No hay ofertas en esta vista.
+                                    @endif
                                 </div>
                             @endforelse
                         </div>
