@@ -41,8 +41,4 @@ return [
         'timeout' => (int) env('MERCADOPUBLICO_TIMEOUT', 30),
     ],
 
-    'ofertas_ia' => [
-        'token' => env('OFERTAS_IA_TOKEN'),
-    ],
-
 ];

@@ -58,6 +58,34 @@ function fakeDetalle(): array
     ];
 }
 
+function fakeRegion(): array
+{
+    $item = fn (string $codigo, string $nombre, string $organismo) => [
+        'codigo' => $codigo,
+        'nombre' => $nombre,
+        'estado' => ['codigo' => 'publicada', 'glosa' => 'Publicada'],
+        'fechas' => ['fecha_publicacion' => '2026-12-20 10:00', 'fecha_cierre' => '2026-12-28 16:00'],
+        'montos' => ['moneda' => 'CLP', 'monto_disponible_clp' => 1500000],
+        'institucion' => ['organismo_comprador' => $organismo, 'nombre_region' => 'Región del Biobío', 'region' => 8],
+        'resumen' => ['total_ofertas_recibidas' => 0],
+    ];
+
+    return [
+        'success' => 'OK',
+        'trace' => null,
+        'errors' => [],
+        'payload' => [
+            'items' => [
+                $item('111-1-COT26', 'Reparación de luminarias en Lebu', 'I MUNICIPALIDAD DE LEBU'),
+                $item('222-2-COT26', 'Aseo de oficinas en Concepción', 'I MUNICIPALIDAD DE CONCEPCION'),
+                $item('333-3-COT26', 'Insumos clínicos para pabellón', 'SERVICIO NACIONAL DE SALUD HOSPITAL DE CORONEL'),
+                $item('444-4-COT26', 'Equipos de laboratorio', 'UNIVERSIDAD DEL BIO BIO'),
+            ],
+            'paginacion' => ['total_paginas' => 1, 'numero_pagina' => 1, 'tamano_pagina' => 50, 'total_resultados' => 4],
+        ],
+    ];
+}
+
 test('guests are redirected to login', function () {
     $this->get(route('gestion.compra-agil.index'))
         ->assertRedirect(route('login'));
@@ -260,4 +288,56 @@ test('a user cannot remove another users saved process', function () {
         ->call('quitarGuardado', '5555-5-COT26');
 
     $this->assertDatabaseHas('compra_agil_seguimientos', ['id' => $registro->id]);
+});
+
+test('the Provincia de Arauco quick-filter narrows results by organismo', function () {
+    Http::fake(['*/v2/compra-agil*' => Http::response(fakeRegion(), 200)]);
+
+    $this->actingAs(User::factory()->create());
+
+    Volt::test('gestion.compra-agil.index')
+        ->call('filtrarPorInstitucion', 'arauco')
+        ->assertSet('filtroInstitucion', 'arauco')
+        ->assertSet('region', '8')
+        ->assertSee('Reparación de luminarias en Lebu')
+        ->assertDontSee('Aseo de oficinas en Concepción')
+        ->assertDontSee('Insumos clínicos para pabellón')
+        ->assertDontSee('Equipos de laboratorio');
+});
+
+test('the Salud quick-filter shows only health organismos', function () {
+    Http::fake(['*/v2/compra-agil*' => Http::response(fakeRegion(), 200)]);
+
+    $this->actingAs(User::factory()->create());
+
+    Volt::test('gestion.compra-agil.index')
+        ->call('filtrarPorInstitucion', 'salud')
+        ->assertSee('Insumos clínicos para pabellón')
+        ->assertDontSee('Reparación de luminarias en Lebu')
+        ->assertDontSee('Equipos de laboratorio');
+});
+
+test('the Municipalidades quick-filter shows every municipality in the region', function () {
+    Http::fake(['*/v2/compra-agil*' => Http::response(fakeRegion(), 200)]);
+
+    $this->actingAs(User::factory()->create());
+
+    Volt::test('gestion.compra-agil.index')
+        ->call('filtrarPorInstitucion', 'municipalidades')
+        ->assertSee('Reparación de luminarias en Lebu')
+        ->assertSee('Aseo de oficinas en Concepción')
+        ->assertDontSee('Insumos clínicos para pabellón')
+        ->assertSee('2 resultados');
+});
+
+test('toggling an institution filter off clears it', function () {
+    Http::fake(['*/v2/compra-agil*' => Http::response(fakeRegion(), 200)]);
+
+    $this->actingAs(User::factory()->create());
+
+    Volt::test('gestion.compra-agil.index')
+        ->call('filtrarPorInstitucion', 'arauco')
+        ->assertSet('filtroInstitucion', 'arauco')
+        ->call('filtrarPorInstitucion', 'arauco')
+        ->assertSet('filtroInstitucion', '');
 });
