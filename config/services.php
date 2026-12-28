@@ -41,4 +41,8 @@ return [
         'timeout' => (int) env('MERCADOPUBLICO_TIMEOUT', 30),
     ],
 
+    'whatsapp' => [
+        'numero' => env('WHATSAPP_NUMERO', '56964375353'),
+    ],
+
 ];

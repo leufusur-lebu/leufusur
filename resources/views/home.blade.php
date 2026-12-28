@@ -208,6 +208,34 @@
         </div>
     </section>
 
+    {{-- ===================== Tienda ===================== --}}
+    @if ($productos->isNotEmpty())
+        <section id="tienda" class="bg-white pt-20 sm:pt-28">
+            <div class="mx-auto max-w-6xl px-4 sm:px-6">
+                <div class="mx-auto max-w-2xl text-center">
+                    <p class="text-sm font-semibold uppercase tracking-wider text-blue-600">Tienda</p>
+                    <h2 class="mt-2 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">Productos de seguridad</h2>
+                    <p class="mt-5 text-lg leading-relaxed text-slate-600">
+                        Cámaras WiFi para tu hogar o negocio. Llévala y configúrala tú, o pídela con instalación.
+                    </p>
+                </div>
+
+                <div class="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                    @foreach ($productos as $producto)
+                        <x-tienda.tarjeta-producto :producto="$producto" />
+                    @endforeach
+                </div>
+
+                <div class="mt-10 text-center">
+                    <a href="{{ route('tienda.index') }}"
+                        class="inline-block rounded-xl border border-slate-300 px-7 py-3.5 text-sm font-semibold text-slate-700 transition hover:border-blue-500 hover:text-blue-700">
+                        Ver toda la tienda
+                    </a>
+                </div>
+            </div>
+        </section>
+    @endif
+
     {{-- ===================== Contacto ===================== --}}
     <section id="contacto" class="bg-white py-20 sm:py-28">
         <div class="mx-auto max-w-6xl px-4 sm:px-6">

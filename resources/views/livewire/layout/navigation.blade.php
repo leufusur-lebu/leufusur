@@ -45,6 +45,9 @@ $logout = function (Logout $logout) {
                     <x-nav-link :href="route('gestion.compra-agil.index')" :active="request()->routeIs('gestion.compra-agil.*')" wire:navigate>
                         Compra Ágil
                     </x-nav-link>
+                    <x-nav-link :href="route('gestion.productos.index')" :active="request()->routeIs('gestion.productos.*')" wire:navigate>
+                        Tienda
+                    </x-nav-link>
                 </div>
             </div>
 
@@ -113,6 +116,9 @@ $logout = function (Logout $logout) {
             </x-responsive-nav-link>
             <x-responsive-nav-link :href="route('gestion.compra-agil.index')" :active="request()->routeIs('gestion.compra-agil.*')" wire:navigate>
                 Compra Ágil
+            </x-responsive-nav-link>
+            <x-responsive-nav-link :href="route('gestion.productos.index')" :active="request()->routeIs('gestion.productos.*')" wire:navigate>
+                Tienda
             </x-responsive-nav-link>
         </div>
 

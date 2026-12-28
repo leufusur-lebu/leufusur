@@ -43,6 +43,10 @@ Route::prefix('gestion')->group(function () {
         Volt::route('proyectos/{proyecto}/editar', 'gestion.proyectos.form')->name('proyectos.edit');
         Volt::route('proyectos/{proyecto}', 'gestion.proyectos.show')->name('proyectos.show');
 
+        Volt::route('productos', 'gestion.productos.index')->name('productos.index');
+        Volt::route('productos/crear', 'gestion.productos.form')->name('productos.create');
+        Volt::route('productos/{producto}/editar', 'gestion.productos.form')->name('productos.edit');
+
         Volt::route('contabilidad', 'gestion.contabilidad.index')->name('contabilidad.index');
         Volt::route('conciliacion', 'gestion.conciliacion.index')->name('conciliacion.index');
 

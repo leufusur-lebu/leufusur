@@ -21,17 +21,18 @@
     <header class="fixed inset-x-0 top-0 z-50 border-b border-slate-200/70 bg-white/90 backdrop-blur">
         <nav class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
             {{-- Logo --}}
-            <a href="#inicio" class="flex items-center">
+            <a href="{{ route('home') }}#inicio" class="flex items-center">
                 <img src="{{ asset('images/leufusur-horizontal.png') }}" alt="Leufu Sur SpA — Soluciones Informáticas"
                     class="h-10 w-auto sm:h-11">
             </a>
 
             {{-- Enlaces escritorio --}}
             <div class="hidden items-center gap-8 md:flex">
-                <a href="#nosotros" class="text-sm font-medium text-slate-600 transition hover:text-blue-700">Nosotros</a>
-                <a href="#servicios" class="text-sm font-medium text-slate-600 transition hover:text-blue-700">Servicios</a>
-                <a href="#contacto" class="text-sm font-medium text-slate-600 transition hover:text-blue-700">Contacto</a>
-                <a href="#contacto"
+                <a href="{{ route('home') }}#nosotros" class="text-sm font-medium text-slate-600 transition hover:text-blue-700">Nosotros</a>
+                <a href="{{ route('home') }}#servicios" class="text-sm font-medium text-slate-600 transition hover:text-blue-700">Servicios</a>
+                <a href="{{ route('tienda.index') }}" class="text-sm font-medium text-slate-600 transition hover:text-blue-700">Tienda</a>
+                <a href="{{ route('home') }}#contacto" class="text-sm font-medium text-slate-600 transition hover:text-blue-700">Contacto</a>
+                <a href="{{ route('home') }}#contacto"
                     class="rounded-lg bg-orange-500 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-orange-600">
                     Cotizar
                 </a>
@@ -46,9 +47,10 @@
                     </svg>
                 </summary>
                 <div class="absolute right-0 mt-2 w-48 overflow-hidden rounded-xl border border-slate-200 bg-white py-2 shadow-lg">
-                    <a href="#nosotros" class="block px-4 py-2.5 text-sm text-slate-600 hover:bg-slate-50">Nosotros</a>
-                    <a href="#servicios" class="block px-4 py-2.5 text-sm text-slate-600 hover:bg-slate-50">Servicios</a>
-                    <a href="#contacto" class="block px-4 py-2.5 text-sm text-slate-600 hover:bg-slate-50">Contacto</a>
+                    <a href="{{ route('home') }}#nosotros" class="block px-4 py-2.5 text-sm text-slate-600 hover:bg-slate-50">Nosotros</a>
+                    <a href="{{ route('home') }}#servicios" class="block px-4 py-2.5 text-sm text-slate-600 hover:bg-slate-50">Servicios</a>
+                    <a href="{{ route('tienda.index') }}" class="block px-4 py-2.5 text-sm text-slate-600 hover:bg-slate-50">Tienda</a>
+                    <a href="{{ route('home') }}#contacto" class="block px-4 py-2.5 text-sm text-slate-600 hover:bg-slate-50">Contacto</a>
                 </div>
             </details>
         </nav>
@@ -92,10 +94,11 @@
                 <div>
                     <h3 class="text-sm font-semibold text-slate-900">Navegación</h3>
                     <ul class="mt-4 space-y-2.5 text-sm">
-                        <li><a href="#inicio" class="text-slate-500 transition hover:text-blue-700">Inicio</a></li>
-                        <li><a href="#nosotros" class="text-slate-500 transition hover:text-blue-700">Nosotros</a></li>
-                        <li><a href="#servicios" class="text-slate-500 transition hover:text-blue-700">Servicios</a></li>
-                        <li><a href="#contacto" class="text-slate-500 transition hover:text-blue-700">Contacto</a></li>
+                        <li><a href="{{ route('home') }}#inicio" class="text-slate-500 transition hover:text-blue-700">Inicio</a></li>
+                        <li><a href="{{ route('home') }}#nosotros" class="text-slate-500 transition hover:text-blue-700">Nosotros</a></li>
+                        <li><a href="{{ route('home') }}#servicios" class="text-slate-500 transition hover:text-blue-700">Servicios</a></li>
+                        <li><a href="{{ route('tienda.index') }}" class="text-slate-500 transition hover:text-blue-700">Tienda</a></li>
+                        <li><a href="{{ route('home') }}#contacto" class="text-slate-500 transition hover:text-blue-700">Contacto</a></li>
                     </ul>
                 </div>
 
