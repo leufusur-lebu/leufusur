@@ -16,14 +16,15 @@
     <meta property="og:url" content="{{ url('/') }}">
     <meta property="og:title" content="@yield('title', 'Cámaras, redes y portones automáticos en Lebu')">
     <meta property="og:description" content="Instalación y renovación para casas, negocios e instituciones de la Provincia de Arauco.">
-    <meta property="og:image" content="{{ asset('images/leufusur-compartir.jpg') }}">
+    <meta property="og:image" content="{{ asset('images/leufusur-compartir.jpg') }}?v=2">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="theme-color" content="#0d1830">
 
-    <link rel="icon" type="image/png" href="{{ asset('images/leufusur-icono.png') }}">
-    <link rel="apple-touch-icon" href="{{ asset('images/leufusur-icono.png') }}">
+    <link rel="icon" href="{{ asset('favicon.ico') }}?v=2" sizes="32x32">
+    <link rel="icon" type="image/svg+xml" href="{{ asset('images/favicon.svg') }}?v=2">
+    <link rel="apple-touch-icon" href="{{ asset('images/apple-touch-icon.png') }}?v=2">
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
@@ -34,7 +35,7 @@
     <header class="fixed inset-x-0 top-0 z-50 border-b border-slate-200 bg-white">
         <nav class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:h-[4.25rem] sm:px-6" aria-label="Principal">
             <a href="#inicio" class="shrink-0">
-                <img src="{{ asset('images/leufusur-horizontal.png') }}" alt="Leufu Sur SpA, inicio" width="940" height="189"
+                <img src="{{ asset('images/leufusur-horizontal.png') }}?v=2" alt="Leufu Sur SpA, inicio" width="940" height="189"
                     class="h-8 w-auto sm:h-11">
             </a>
 
@@ -79,7 +80,7 @@
     {{-- ===================== Pie de página ===================== --}}
     <footer class="bg-white">
         <div class="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-10 sm:px-6 md:flex-row md:items-center md:justify-between">
-            <img src="{{ asset('images/leufusur-horizontal.png') }}" alt="LeufuSur, soluciones informáticas" width="940" height="189"
+            <img src="{{ asset('images/leufusur-horizontal.png') }}?v=2" alt="LeufuSur, tecnología y seguridad" width="940" height="189"
                 loading="lazy" class="h-10 w-auto self-start md:self-auto">
             <p class="text-sm text-slate-600">&copy; {{ date('Y') }} Leufu Sur SpA. Todos los derechos reservados.</p>
         </div>

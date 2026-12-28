@@ -18,23 +18,8 @@
             margin-bottom: 16px;
         }
 
-        {{-- Logotipo de texto: reemplazar por <img> cuando se disponga del archivo del logo. --}}
-        .logo-leufu {
-            font-size: 22px;
-            font-weight: bold;
-            color: #1e3a5f;
-        }
-
-        .logo-sur {
-            color: #d97706;
-        }
-
-        .logo-tagline {
-            color: #d97706;
-            font-size: 9px;
-            font-weight: bold;
-            letter-spacing: 0.5px;
-            text-transform: uppercase;
+        .logo {
+            width: 210px;
         }
 
         .cotizacion-titulo {
@@ -144,8 +129,7 @@
     <table class="header-table">
         <tr>
             <td width="55%">
-                <span class="logo-leufu">Leufu<span class="logo-sur">Sur</span></span>
-                <div class="logo-tagline">Soluciones Informáticas</div>
+                <img class="logo" src="{{ public_path('images/leufusur-documentos.jpg') }}" alt="LeufuSur, tecnología y seguridad">
             </td>
             <td width="45%">
                 <div class="cotizacion-titulo">COTIZACIÓN</div>

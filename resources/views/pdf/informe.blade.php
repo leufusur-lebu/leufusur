@@ -18,13 +18,7 @@
         }
 
         .logo {
-            font-size: 18px;
-            font-weight: bold;
-            color: #1e3a5f;
-        }
-
-        .logo .sur {
-            color: #d97706;
+            width: 180px;
         }
 
         .titulo {
@@ -103,7 +97,7 @@
 
 <body>
     <div class="header">
-        <span class="logo">Leufu<span class="sur">Sur</span> SpA</span>
+        <img class="logo" src="{{ public_path('images/leufusur-documentos.jpg') }}" alt="LeufuSur, tecnología y seguridad">
         <div class="titulo">{{ $titulo }}</div>
         <div class="subtitulo">{{ $subtitulo }} · Generado el {{ now()->format('d-m-Y H:i') }}</div>
     </div>
