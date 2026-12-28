@@ -282,7 +282,7 @@
             </tr>
             <tr>
                 <td class="datos-label">Teléfono</td>
-                <td>+56 9 6247 1305</td>
+                <td>{{ config('empresa.telefono_visible') }}</td>
             </tr>
         </table>
     </div>

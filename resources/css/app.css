@@ -5,6 +5,34 @@
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 
+@font-face {
+    font-family: 'Poppins';
+    font-weight: 400;
+    font-display: swap;
+    src: url('../fonts/poppins-latin-400-normal.woff2') format('woff2');
+}
+
+@font-face {
+    font-family: 'Poppins';
+    font-weight: 500;
+    font-display: swap;
+    src: url('../fonts/poppins-latin-500-normal.woff2') format('woff2');
+}
+
+@font-face {
+    font-family: 'Poppins';
+    font-weight: 600;
+    font-display: swap;
+    src: url('../fonts/poppins-latin-600-normal.woff2') format('woff2');
+}
+
+@font-face {
+    font-family: 'Poppins';
+    font-weight: 700;
+    font-display: swap;
+    src: url('../fonts/poppins-latin-700-normal.woff2') format('woff2');
+}
+
 @theme {
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
@@ -20,6 +48,11 @@
     --color-brand-700: #0e7490;
     --color-brand-800: #155e75;
     --color-brand-900: #164e63;
+
+    /* Sitio público: misma identidad que las publicaciones de redes sociales */
+    --font-marca: 'Poppins', ui-sans-serif, system-ui, sans-serif;
+    --color-noche: #0d1830;
+    --color-ambar: #f5b942;
 }
 
 @layer base {
@@ -27,6 +60,47 @@
         scroll-behavior: smooth;
         /* Compensa la barra de navegación fija al saltar a un ancla */
         scroll-padding-top: 5rem;
+    }
+}
+
+/* Comparador antes / después de la portada */
+@property --corte {
+    syntax: '<percentage>';
+    inherits: true;
+    initial-value: 50%;
+}
+
+.comparador {
+    --corte: 50%;
+    animation: comparador-entrada 1.6s cubic-bezier(0.65, 0, 0.35, 1) 0.3s backwards;
+}
+
+.comparador-despues {
+    clip-path: inset(0 calc(100% - var(--corte)) 0 0);
+}
+
+.comparador-linea {
+    left: var(--corte);
+}
+
+.comparador:has(input:focus-visible) {
+    outline: 3px solid var(--color-ambar);
+    outline-offset: 3px;
+}
+
+@keyframes comparador-entrada {
+    from {
+        --corte: 0%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .comparador {
+        animation: none;
+    }
+
+    html {
+        scroll-behavior: auto;
     }
 }
 
