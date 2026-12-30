@@ -120,6 +120,11 @@ $eliminar = function () {
                             Duplicar
                         </button>
 
+                        <a href="{{ route('gestion.propuestas.create', ['cotizacion' => $cotizacion->id]) }}" wire:navigate
+                            class="rounded-md bg-white px-3 py-2 text-sm font-semibold text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 hover:bg-gray-50">
+                            Crear propuesta
+                        </a>
+
                         <a href="{{ route('gestion.cotizaciones.pdf', $cotizacion) }}" target="_blank"
                             class="rounded-md bg-white px-3 py-2 text-sm font-semibold text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 hover:bg-gray-50">
                             Exportar PDF

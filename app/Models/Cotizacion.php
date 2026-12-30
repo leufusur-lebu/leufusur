@@ -85,6 +85,11 @@ class Cotizacion extends Model
         return $this->hasOne(FacturaVenta::class);
     }
 
+    public function propuestas(): HasMany
+    {
+        return $this->hasMany(Propuesta::class);
+    }
+
     public function ampliaciones(): HasMany
     {
         return $this->hasMany(Ampliacion::class)->latest('fecha');

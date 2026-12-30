@@ -27,6 +27,11 @@ class Cliente extends Model
         return $this->hasMany(Cotizacion::class);
     }
 
+    public function propuestas(): HasMany
+    {
+        return $this->hasMany(Propuesta::class);
+    }
+
     public function proyectos(): HasMany
     {
         return $this->hasMany(Proyecto::class);

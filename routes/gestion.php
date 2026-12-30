@@ -6,6 +6,7 @@ use App\Http\Controllers\Gestion\CotizacionPdfController;
 use App\Http\Controllers\Gestion\FacturaVentaArchivoController;
 use App\Http\Controllers\Gestion\GastoComprobanteController;
 use App\Http\Controllers\Gestion\InformeController;
+use App\Http\Controllers\Gestion\PropuestaPdfController;
 use Illuminate\Support\Facades\Route;
 use Livewire\Volt\Volt;
 
@@ -31,6 +32,12 @@ Route::prefix('gestion')->group(function () {
         Route::get('cotizaciones/{cotizacion}/pdf', CotizacionPdfController::class)->name('cotizaciones.pdf');
         Route::get('cotizaciones/{cotizacion}/adjunto', CotizacionAdjuntoController::class)->name('cotizaciones.adjunto');
         Volt::route('cotizaciones/{cotizacion}', 'gestion.cotizaciones.show')->name('cotizaciones.show');
+
+        Volt::route('propuestas', 'gestion.propuestas.index')->name('propuestas.index');
+        Volt::route('propuestas/crear', 'gestion.propuestas.form')->name('propuestas.create');
+        Volt::route('propuestas/{propuesta}/editar', 'gestion.propuestas.form')->name('propuestas.edit');
+        Route::get('propuestas/{propuesta}/pdf', PropuestaPdfController::class)->name('propuestas.pdf');
+        Volt::route('propuestas/{propuesta}', 'gestion.propuestas.show')->name('propuestas.show');
 
         Route::get('gastos/{gasto}/comprobante', GastoComprobanteController::class)->name('gastos.comprobante');
 
