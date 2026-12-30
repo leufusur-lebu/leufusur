@@ -14,6 +14,7 @@ use App\Models\Cotizacion;
 use App\Models\LineaCotizacion;
 use App\Models\Propuesta;
 use App\Models\User;
+use Laravel\Passport\Passport;
 
 /**
  * @return array<string, mixed>
@@ -61,7 +62,7 @@ test('the oauth metadata points to the portal authorization endpoints', function
         ->assertOk()
         ->assertJsonPath('authorization_endpoint', route('passport.authorizations.authorize'))
         ->assertJsonPath('token_endpoint', route('passport.token'))
-        ->assertJsonPath('registration_endpoint', route('mcp.oauth.register'));
+        ->assertJsonPath('registration_endpoint', url('/oauth/register'));
 
     $this->getJson('/.well-known/oauth-protected-resource/mcp')->assertOk();
 });
@@ -111,12 +112,20 @@ test('jonathan sees the authorization screen after signing in to the portal', fu
 });
 
 test('the server offers the seven tools', function () {
-    LeufusurServer::actingAs(User::factory()->create())
-        ->tools()
-        ->assertRegistered([
-            ListarPropuestas::class, LeerPropuesta::class, CrearPropuesta::class, ActualizarPropuesta::class,
-            ListarCotizaciones::class, LeerCotizacion::class, ListarClientes::class,
-        ]);
+    Passport::actingAs(User::factory()->create(), ['mcp:use']);
+
+    $respuesta = $this->postJson('/mcp', [
+        'jsonrpc' => '2.0',
+        'id' => 1,
+        'method' => 'tools/list',
+    ], ['Accept' => 'application/json, text/event-stream']);
+
+    $respuesta->assertOk();
+
+    expect(collect($respuesta->json('result.tools'))->pluck('name')->all())->toEqualCanonicalizing([
+        'listar-propuestas', 'leer-propuesta', 'crear-propuesta', 'actualizar-propuesta',
+        'listar-cotizaciones', 'leer-cotizacion', 'listar-clientes',
+    ]);
 });
 
 test('crear-propuesta creates a borrador with its client, sections and plans', function () {
