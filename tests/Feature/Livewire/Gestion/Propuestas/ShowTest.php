@@ -131,3 +131,11 @@ test('section text is escaped and turned into paragraphs and bullets', function 
 
     expect($seccion->contenidoHtml())->toBe('<p>Hola &lt;script&gt;x&lt;/script&gt;</p><ul><li>Uno</li><li>Dos</li></ul>');
 });
+
+test('section text supports subtitles, tables and bold', function () {
+    $seccion = PropuestaSeccion::factory()->make(['contenido' => "### Alcance\n| Plazo | **15 días** |\n|---|---|\n| Pago | Contra factura |"]);
+
+    expect($seccion->contenidoHtml())->toBe(
+        '<h4>Alcance</h4><table class="tabla-seccion"><tr><td>Plazo</td><td><strong>15 días</strong></td></tr><tr><td>Pago</td><td>Contra factura</td></tr></table>'
+    );
+});

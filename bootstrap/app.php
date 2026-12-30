@@ -26,7 +26,9 @@ return Application::configure(basePath: dirname(__DIR__))
         );
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // El conector MCP necesita un 401 en JSON (no una redirección al login) para que
+        // Claude inicie el flujo OAuth.
         $exceptions->shouldRenderJsonWhen(
-            fn (Request $request) => $request->is('api/*'),
+            fn (Request $request) => $request->is('api/*', 'mcp', 'mcp/*'),
         );
     })->create();

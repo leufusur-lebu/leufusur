@@ -453,7 +453,7 @@ $guardar = function () {
                         <div>
                             <div class="flex items-baseline justify-between">
                                 <h2 class="text-sm font-semibold text-gray-900">Secciones del documento</h2>
-                                <span class="text-xs text-gray-500">Una línea que empieza con "-" se muestra como viñeta.</span>
+                                <span class="text-xs text-gray-500">"- " viñeta · "### " subtítulo · "| a | b |" tabla · **negrita**</span>
                             </div>
 
                             <div class="mt-3 space-y-3">

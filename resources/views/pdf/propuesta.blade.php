@@ -129,6 +129,31 @@
             margin: 12px 0 4px 0;
         }
 
+        h4 {
+            font-size: 11px;
+            color: #1e3a5f;
+            margin: 10px 0 4px 0;
+        }
+
+        table.tabla-seccion {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 2px 0 8px 0;
+        }
+
+        table.tabla-seccion td {
+            border: 1px solid #e5e7eb;
+            padding: 4px 6px;
+            vertical-align: top;
+        }
+
+        table.tabla-seccion td:first-child {
+            background-color: #f3f4f6;
+            font-weight: bold;
+            color: #1e3a5f;
+            width: 28%;
+        }
+
         p {
             margin: 0 0 6px 0;
             text-align: justify;
